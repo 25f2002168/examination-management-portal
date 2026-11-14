@@ -62,4 +62,32 @@ The project is structured following the Flask Application Factory pattern, with 
     - `marks_obtained` (Float)
     - `remarks` (Text)
 - **Database Seeding `app/seed_admin.py`**
+  - Seeds the default System Admin account (`admin@iitm.ac.in`).
+
+- **Authentication & Authorization System `app/auth.py`**
+  - Student registration (`/register/student`) with auto-activation and auto-approval.
+  - Examiner registration (`/register/examiner`) with admin approval requirement (`is_approved=False`).
+  - Secure credential hashing and validation with `werkzeug.security`.
+  - Session-based user login (`/login`) with role-based routing and account status verification (active/approved).
+  - User logout (`/logout`) and flash messaging support.
+
+- **Role-Based Dashboards & Protection `app/dashboards.py`**
+  - `@role_required` decorator enforcing session authentication, active status, approval checks, and RBAC authorization.
+  - Admin Dashboard (`/admin/dashboard`).
+  - Examiner Dashboard (`/examiner/dashboard`).
+  - Student Dashboard (`/student/dashboard`).
+
+- **Frontend Templates `app/templates/`**
+  - `login.html`: Login form with flash message handling and quick navigation.
+  - `register_student.html`: Student onboarding form.
+  - `register_examiner.html`: Examiner registration form with approval notice.
+  - `admin_dashboard.html`: Operations & administrative management view.
+  - `examiner_dashboard.html`: Slot creation, scheduling, and evaluation view.
+  - `student_dashboard.html`: Exam discovery, booking, and results view.
+
+- **Application Configuration & Factory `app/__init__.py`, `run.py`**
+  - Integrated `SECRET_KEY` configuration for session management and flash alerts.
+  - Blueprint registrations (`auth_bp`, `dashboard_bp`).
+  - Automatic database table creation via SQLAlchemy app context.
+
 
