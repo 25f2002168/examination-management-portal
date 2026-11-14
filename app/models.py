@@ -1,8 +1,10 @@
+from flask_sqlalchemy.query import Query
 
 from app import db
 
 
 class User(db.Model):
+
     __tablename__ = 'users'
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String, nullable=False)
@@ -18,6 +20,8 @@ class User(db.Model):
     examiner_profile = db.relationship("ExaminerProfile", back_populates="user", uselist=False)
 
 class Course(db.Model):
+    query = Query
+
     __tablename__ = 'courses'
 
     id = db.Column(db.Integer, primary_key=True)
@@ -28,6 +32,8 @@ class Course(db.Model):
     examinations = db.relationship("Examination", back_populates='course')
 
 class Examination(db.Model):
+    query = Query
+
     __tablename__ = 'examinations'
 
     id = db.Column(db.Integer, primary_key=True)
@@ -45,6 +51,8 @@ class Examination(db.Model):
     slots = db.relationship("ExaminationSlot", back_populates='examination')
 
 class ExaminationRubric(db.Model):
+    query = Query
+
     __tablename__ = 'examination_rubrics'
 
     id= db.Column(db.Integer, primary_key=True)
@@ -58,6 +66,8 @@ class ExaminationRubric(db.Model):
     examination = db.relationship('Examination', back_populates='rubrics')
 
 class ExaminerProfile(db.Model):
+    query = Query
+
     __tablename__ = 'examiner_profiles'
 
     id = db.Column(db.Integer, primary_key=True)
@@ -72,6 +82,8 @@ class ExaminerProfile(db.Model):
     user = db.relationship('User', back_populates='examiner_profile')
 
 class ExaminationSlot(db.Model):
+    query = Query
+
     __tablename__= 'examination_slots'
 
     id = db.Column(db.Integer, primary_key=True)
@@ -92,6 +104,8 @@ class ExaminationSlot(db.Model):
     bookings = db.relationship('Booking', back_populates='slot')
 
 class Booking(db.Model):
+    query = Query
+
     __tablename__= 'bookings'
 
     id = db.Column(db.Integer, primary_key=True)
