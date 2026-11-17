@@ -1,24 +1,22 @@
-
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Admin Dashboard - EMP</title>
+    <title>Admin Dashboard</title>
 </head>
 <body>
-    <h1>Admin Dashboard</h1>
-    <p>Welcome to the Examination Management Portal.</p>
 
-    <h2>Admin Features</h2>
-    <ul>
-        <li>Manage Courses</li>
-        <li>Manage Examinations</li>
-        <li>Manage Examination Rubrics</li>
-        <li>Approve Examiner Registrations</li>
-        <li>Manage Examination Slots</li>
-        <li>View Students and Examiners</li>
-        <li>Manage Examination Timelines</li>
-    </ul>
+    <h1>Admin Dashboard</h1>
+
+    <h2>Portal Overview</h2>
+
+    <p>Total Courses: {{ total_courses }}</p>
+    <p>Total Examinations: {{ total_examinations }}</p>
+    <p>Total Examiners: {{ total_examiners }}</p>
+    <p>Total Students: {{ total_students }}</p>
+    <p>Total Examination Slots: {{ total_slots }}</p>
+    <p>Total Bookings: {{ total_bookings }}</p>
 
     <a href="{{ url_for('auth.logout') }}">Logout</a>
+
 </body>
 </html>
