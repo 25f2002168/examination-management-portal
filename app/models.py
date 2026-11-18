@@ -49,6 +49,15 @@ class Examination(db.Model):
 
     slots = db.relationship("ExaminationSlot", back_populates='examination')
 
+    examiner_registration_start = db.Column(db.DateTime)
+    examiner_registration_end = db.Column(db.DateTime)
+
+    student_booking_start = db.Column(db.DateTime)
+    student_booking_end = db.Column(db.DateTime)
+
+    is_slot_creation_open = db.Column(db.Boolean, default=False)
+    is_booking_open = db.Column(db.Boolean, default=False)
+
 class ExaminationRubric(db.Model):
 
 

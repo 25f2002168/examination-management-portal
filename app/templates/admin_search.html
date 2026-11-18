@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Search</title>
+</head>
+<body>
+
+    <h1>Search Portal Records</h1>
+
+    <form method="GET">
+        <input type="text" name="q"
+               placeholder="Search by name, email or ID"
+               value="{{ query }}">
+        <button type="submit">Search</button>
+    </form>
+
+    <h2>Students</h2>
+    {% for student in students %}
+        <p>{{ student.id }} - {{ student.name }} - {{ student.email }}</p>
+    {% else %}
+        <p>No students found.</p>
+    {% endfor %}
+
+    <h2>Examiners</h2>
+    {% for examiner in examiners %}
+        <p>{{ examiner.id }} - {{ examiner.name }} - {{ examiner.email }}</p>
+    {% else %}
+        <p>No examiners found.</p>
+    {% endfor %}
+
+    <h2>Examinations</h2>
+    {% for examination in examinations %}
+        <p>{{ examination.id }} - {{ examination.title }}</p>
+    {% else %}
+        <p>No examinations found.</p>
+    {% endfor %}
+
+    <h2>Bookings</h2>
+    {% for booking in bookings %}
+        <p>Booking ID: {{ booking.id }} | Student: {{ booking.student.name }}</p>
+    {% else %}
+        <p>No bookings found.</p>
+    {% endfor %}
+
+    <a href="{{ url_for('dashboards.admin_dashboard') }}">Dashboard</a>
+
+</body>
+</html>

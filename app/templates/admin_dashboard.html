@@ -1,13 +1,17 @@
+
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Admin Dashboard</title>
+    <title>Admin Dashboard - EMP</title>
 </head>
 <body>
 
-    <h1>Admin Dashboard</h1>
+    <h1>Examination Management Portal</h1>
+    <h2>Admin Dashboard</h2>
 
-    <h2>Portal Overview</h2>
+    <hr>
+
+    <h2>Portal Statistics</h2>
 
     <p>Total Courses: {{ total_courses }}</p>
     <p>Total Examinations: {{ total_examinations }}</p>
@@ -15,6 +19,90 @@
     <p>Total Students: {{ total_students }}</p>
     <p>Total Examination Slots: {{ total_slots }}</p>
     <p>Total Bookings: {{ total_bookings }}</p>
+
+    <hr>
+
+    <h2>Examination Controls</h2>
+
+    {% for examination in examinations %}
+
+        <h3>{{ examination.title }}</h3>
+
+        <p>Course: {{ examination.course.course_name }}</p>
+
+        <p>
+            Examiner Registration:
+            {{ examination.examiner_registration_start or 'Not configured' }}
+            to
+            {{ examination.examiner_registration_end or 'Not configured' }}
+        </p>
+
+        <p>
+            Student Booking:
+            {{ examination.student_booking_start or 'Not configured' }}
+            to
+            {{ examination.student_booking_end or 'Not configured' }}
+        </p>
+
+        <p>
+            Slot Creation:
+            {% if examination.is_slot_creation_open %}
+                Open
+            {% else %}
+                Closed
+            {% endif %}
+        </p>
+
+        <p>
+            Student Booking:
+            {% if examination.is_booking_open %}
+                Open
+            {% else %}
+                Closed
+            {% endif %}
+        </p>
+
+        <hr>
+
+    {% else %}
+        <p>No examinations created yet.</p>
+    {% endfor %}
+
+    <h2>Management</h2>
+
+    <ul>
+        <li>
+            <a href="{{ url_for('dashboards.manage_courses') }}">
+                Manage Courses
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('dashboards.manage_examinations') }}">
+                Manage Examinations
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('dashboards.manage_rubrics') }}">
+                Manage Rubrics
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('dashboards.manage_examiners') }}">
+                Manage Examiners
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('dashboards.admin_search') }}">
+                Search Records
+            </a>
+        </li>
+    </ul>
+
+    <hr>
 
     <a href="{{ url_for('auth.logout') }}">Logout</a>
 

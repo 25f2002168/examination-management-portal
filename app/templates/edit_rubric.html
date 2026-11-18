@@ -1,0 +1,32 @@
+<h1>Edit Rubric</h1>
+
+<form method="POST">
+    <label>Examination:</label>
+    <select name="examination_id" required>
+        {% for examination in examinations %}
+            <option value="{{ examination.id }}"
+                {% if examination.id == rubric.examination_id %}selected{% endif %}>
+                {{ examination.title }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <br><br>
+
+    <label>Criterion:</label>
+    <input name="criterion" value="{{ rubric.criterion }}" required>
+
+    <br><br>
+
+    <label>Description:</label>
+    <textarea name="description">{{ rubric.description or '' }}</textarea>
+
+    <br><br>
+
+    <label>Maximum Marks:</label>
+    <input type="number" name="max_marks"
+           value="{{ rubric.max_marks }}" min="0.01" step="0.01" required>
+
+    <br><br>
+    <button type="submit">Update Rubric</button>
+</form>

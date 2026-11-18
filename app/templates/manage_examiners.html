@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Manage Examiners</title>
+</head>
+<body>
+
+    <h1>Examiner Management</h1>
+
+    {% for examiner in examiners %}
+
+        <div>
+            <h3>{{ examiner.name }}</h3>
+
+            <p>Email: {{ examiner.email }}</p>
+
+            <p>
+                Approval:
+                {% if examiner.is_approved %}
+                    Approved
+                {% else %}
+                    Pending
+                {% endif %}
+            </p>
+
+            <p>
+                Account:
+                {% if examiner.is_active %}
+                    Active
+                {% else %}
+                    Inactive
+                {% endif %}
+            </p>
+
+            {% if not examiner.is_approved %}
+                <form method="POST"
+                      action="{{ url_for('dashboards.approve_examiner', user_id=examiner.id) }}">
+                    <button type="submit">Approve</button>
+                </form>
+            {% endif %}
+
+            {% if examiner.is_approved %}
+                <form method="POST"
+                      action="{{ url_for('dashboards.toggle_examiner', user_id=examiner.id) }}">
+                    <button type="submit">
+                        {% if examiner.is_active %}
+                            Deactivate
+                        {% else %}
+                            Reactivate
+                        {% endif %}
+                    </button>
+                </form>
+            {% endif %}
+
+        </div>
+
+        <hr>
+
+    {% else %}
+        <p>No examiners registered.</p>
+    {% endfor %}
+
+    <a href="{{ url_for('dashboards.admin_dashboard') }}">
+        Back to Dashboard
+    </a>
+
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Manage Examination Rubrics</title>
+</head>
+<body>
+
+    <h1>Examination Rubric Management</h1>
+
+    <h2>Create Rubric</h2>
+
+    {% if examinations %}
+
+        <form method="POST">
+
+            <label>Select Examination:</label>
+
+            <select name="examination_id" required>
+                {% for examination in examinations %}
+                    <option value="{{ examination.id }}">
+                        {{ examination.title }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <br><br>
+
+            <label>Evaluation Criterion:</label>
+            <input type="text" name="criterion" required>
+
+            <br><br>
+
+            <label>Description:</label>
+            <textarea name="description"></textarea>
+
+            <br><br>
+
+            <label>Maximum Marks:</label>
+            <input type="number" name="max_marks"
+                   min="0.01" step="0.01" required>
+
+            <br><br>
+
+            <button type="submit">Add Rubric</button>
+
+        </form>
+
+    {% else %}
+
+        <p>Create an examination before adding its rubric.</p>
+
+    {% endif %}
+
+    <hr>
+
+    <h2>Existing Rubrics</h2>
+
+    {% for rubric in rubrics %}
+
+        <div>
+            <h3>{{ rubric.criterion }}</h3>
+
+            <p>Examination: {{ rubric.examination.title }}</p>
+            <p>Description: {{ rubric.description }}</p>
+            <p>Maximum Marks: {{ rubric.max_marks }}</p>
+        </div>
+
+        <a href="{{ url_for('dashboards.edit_rubric', rubric_id=rubric.id) }}">
+            Edit
+        </a>
+
+        <form method="POST"
+        action="{{ url_for('dashboards.delete_rubric', rubric_id=rubric.id) }}"
+        style="display:inline;">
+        <button type="submit">Delete</button>
+        </form>
+
+        <hr>
+
+    {% else %}
+
+        <p>No rubrics available.</p>
+
+    {% endfor %}
+
+    <a href="{{ url_for('dashboards.admin_dashboard') }}">
+        Back to Dashboard
+    </a>
+
+</body>
+</html>

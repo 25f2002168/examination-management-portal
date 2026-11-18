@@ -3,7 +3,7 @@ from functools import wraps
 from flask import Blueprint, session, redirect, url_for, abort, render_template, request
 
 from app import db
-from app.models import User, Course, Examination, ExaminationSlot, Booking
+from app.models import User, Course, Examination, ExaminationSlot, Booking, ExaminationRubric
 
 from app.models import User
 
@@ -40,6 +40,7 @@ def role_required(required_role):
 @dashboard_bp.route('/admin/dashboard')
 @role_required('admin')
 def admin_dashboard():
+
     total_courses = Course.query.count()
     total_examinations = Examination.query.count()
     total_examiners = User.query.filter_by(role='examiner').count()
@@ -47,14 +48,17 @@ def admin_dashboard():
     total_slots = ExaminationSlot.query.count()
     total_bookings = Booking.query.count()
 
+    examinations = Examination.query.all()
 
-    return render_template('admin_dashboard.html',
-                           total_courses=total_courses,
-                           total_examinations=total_examinations,
-                           total_examiners=total_examiners,
-                           total_students=total_students,
-                           total_slots=total_slots,
-                           total_bookings=total_bookings)
+    return render_template(
+        'admin_dashboard.html',
+        total_courses=total_courses,
+        total_examinations=total_examinations,
+        total_examiners=total_examiners,
+        total_students=total_students,
+        total_slots=total_slots,
+        total_bookings=total_bookings,
+        examinations=examinations)
 
 @dashboard_bp.route('/examiner/dashboard')
 @role_required('examiner')
@@ -136,3 +140,211 @@ def delete_course(course_id):
 
     return redirect(url_for('dashboards.manage_courses'))
 
+
+@dashboard_bp.route('/admin/examinations', methods=['GET', 'POST'])
+@role_required('admin')
+def manage_examinations():
+    if request.method == 'POST':
+        title= request.form.get('title')
+        description = request.form.get('description')
+        course_id = request.form.get('course_id')
+
+        new_examination = Examination(
+            title = title,
+            description=description,
+            course_id=course_id,
+            status='draft'
+        )
+
+        db.session.add(new_examination)
+        db.session.commit()
+        return redirect(url_for('dashboards.manage_examinations'))
+
+    courses = Course.query.all()
+    examinations=Examination.query.all()
+
+    return render_template('manage_examinations.html',
+                           courses=courses,
+                           examinations=examinations)
+
+@dashboard_bp.route('/admin/examinations/edit/<int:examination_id>', methods=['GET', 'POST'])
+@role_required('admin')
+def edit_examination(examination_id):
+    examination =Examination.query.get_or_404(examination_id)
+
+    if request.method == 'POST':
+        examination.title = request.form.get('title')
+        examination.description = request.form.get('description')
+        examination.course_id = request.form.get('course_id')
+
+        db.session.commit()
+        return redirect(url_for('dashboards.manage_examinations'))
+
+    courses = Course.query.all()
+
+    return render_template('edit_examination.html',
+                           examination=examination,
+                           courses=courses)
+
+@dashboard_bp.route('/admin/examinations/delete/<int:examination_id>', methods=['POST'])
+@role_required('admin')
+def delete_examination(examination_id):
+    examination = Examination.query.get_or_404(examination_id)
+
+    if examination.rubrics or examination.slots:
+        return 'Cant delete this beacuse rubrics exist'
+
+    db.session.delete(examination)
+    db.session.commit()
+    return redirect(url_for('dashboards.manage_examinations'))
+
+@dashboard_bp.route('/admin/rubrics', methods=['GET', 'POST'])
+@role_required('admin')
+def manage_rubrics():
+
+    if request.method == 'POST':
+
+        examination_id =request.form.get('examination_id')
+        criterion = request.form.get('criterion')
+        description= request.form.get('description')
+        max_marks = request.form.get('max_marks')
+
+        new_rubric = ExaminationRubric(
+            examination_id=examination_id,
+            criterion=criterion,
+            description=description,
+            max_marks=float(max_marks)
+        )
+
+        db.session.add(new_rubric)
+        db.session.commit()
+
+        return redirect(url_for('dashboards.manage_rubrics'))
+
+    examinations = Examination.query.all()
+    rubrics = ExaminationRubric.query.all()
+
+    return render_template(
+        'manage_rubrics.html',
+        examinations=examinations,
+        rubrics=rubrics)
+
+@dashboard_bp.route('/admin/rubrics/edit/<int:rubric_id>', methods=['GET', 'POST'])
+@role_required('admin')
+def edit_rubric(rubric_id):
+    rubric = ExaminationRubric.query.get_or_404(rubric_id)
+
+    if request.method == 'POST':
+
+        rubric.examination_id = request.form.get('examination_id')
+        rubric.criterion = request.form.get('criterion')
+        rubric.description = request.form.get('description')
+        rubric.max_marks = float(request.form.get('max_marks'))
+
+        db.session.commit()
+        return redirect(url_for('dashboards.manage_rubrics'))
+
+    examinations = Examination.query.all()
+    return render_template('edit_rubric.html',
+                           rubric=rubric,
+                           examinations=examinations)
+
+
+@dashboard_bp.route('/admin/rubrics/delete/<int:rubric_id>', methods=['POST'])
+@role_required('admin')
+def delete_rubric(rubric_id):
+    rubric = ExaminationRubric.query.get_or_404(rubric_id)
+
+    db.session.delete(rubric)
+    db.session.commit()
+
+    return redirect(url_for('dashboards.manage_rubrics'))
+
+@dashboard_bp.route('/admin/examiners')
+@role_required('admin')
+def manage_examiners():
+
+    examiners = User.query.filter_by(role='examiner').all()
+
+    return render_template(
+        'manage_examiners.html',
+        examiners=examiners
+    )
+
+
+@dashboard_bp.route('/admin/examiners/approve/<int:user_id>', methods=['POST'])
+@role_required('admin')
+def approve_examiner(user_id):
+
+    examiner = User.query.filter_by(
+        id=user_id,
+        role='examiner'
+    ).first_or_404()
+
+    examiner.is_approved = True
+    examiner.is_active = True
+
+    db.session.commit()
+
+    return redirect(url_for('dashboards.manage_examiners'))
+
+
+@dashboard_bp.route('/admin/examiners/toggle/<int:user_id>', methods=['POST'])
+@role_required('admin')
+def toggle_examiner(user_id):
+
+    examiner = User.query.filter_by(
+        id=user_id,
+        role='examiner'
+    ).first_or_404()
+
+    examiner.is_active = not examiner.is_active
+
+    db.session.commit()
+
+    return redirect(url_for('dashboards.manage_examiners'))
+
+@dashboard_bp.route('/admin/search')
+@role_required('admin')
+def admin_search():
+
+    query = request.args.get('q', '').strip()
+
+    students = []
+    examiners = []
+    examinations = []
+    bookings = []
+
+    if query:
+        search_term = f"%{query}%"
+
+        students = User.query.filter(
+            User.role == 'student',
+            (User.name.ilike(search_term) |
+             User.email.ilike(search_term) |
+             (User.id == int(query) if query.isdigit() else False))
+        ).all()
+
+        examiners = User.query.filter(
+            User.role == 'examiner',
+            (User.name.ilike(search_term) |
+             User.email.ilike(search_term) |
+             (User.id == int(query) if query.isdigit() else False))
+        ).all()
+
+        examinations = Examination.query.filter(
+            Examination.title.ilike(search_term) |
+            Examination.id.cast(db.String).ilike(search_term)
+        ).all()
+
+        bookings = Booking.query.filter(
+            Booking.id.cast(db.String).ilike(search_term)
+        ).all()
+
+    return render_template(
+        'admin_search.html',
+        query=query,
+        students=students,
+        examiners=examiners,
+        examinations=examinations,
+        bookings=bookings)

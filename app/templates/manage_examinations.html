@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Manage Examinations</title>
+</head>
+<body>
+
+    <h1>Examination Management</h1>
+
+    <h2>Create Examination</h2>
+
+    {% if courses %}
+
+        <form method="POST">
+
+            <label>Examination Title:</label>
+            <input type="text" name="title" required>
+            <br><br>
+
+            <label>Description:</label>
+            <textarea name="description"></textarea>
+            <br><br>
+
+            <label>Select Course:</label>
+
+            <select name="course_id" required>
+                {% for course in courses %}
+                    <option value="{{ course.id }}">
+                        {{ course.course_code }} - {{ course.course_name }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <br><br>
+
+            <button type="submit">Create Examination</button>
+
+        </form>
+
+    {% else %}
+
+        <p>Please create a course before creating an examination.</p>
+
+    {% endif %}
+
+    <hr>
+
+    <h2>Available Examinations</h2>
+
+    {% for examination in examinations %}
+
+    <div>
+        <h3>{{ examination.title }}</h3>
+
+        <p>{{ examination.description }}</p>
+
+        <p>
+            Course: {{ examination.course.course_code }}
+            - {{ examination.course.course_name }}
+        </p>
+
+        <p>Status: {{ examination.status }}</p>
+
+        <a href="{{ url_for('dashboards.edit_examination', examination_id=examination.id) }}">
+            Edit
+        </a>
+
+        <form method="POST"
+              action="{{ url_for('dashboards.delete_examination', examination_id=examination.id) }}"
+              style="display: inline;">
+
+            <button type="submit">Delete</button>
+
+        </form>
+    </div>
+
+    <hr>
+
+    {% else %}
+
+    <p>No examinations available.</p>
+
+    {% endfor %}
+
+    <a href="{{ url_for('dashboards.admin_dashboard') }}">
+        Back to Dashboard
+    </a>
+
+</body>
+</html>
