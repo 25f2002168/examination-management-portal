@@ -1,0 +1,46 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Configure Timeline</title>
+</head>
+<body>
+
+<h1>Configure Timeline</h1>
+
+<h2>{{ examination.title }}</h2>
+
+<form method="POST">
+
+    <label>Examiner Registration Start:</label>
+    <input type="datetime-local" name="examiner_start"
+           value="{{ examination.examiner_registration_start.strftime('%Y-%m-%dT%H:%M') if examination.examiner_registration_start }}"
+           required>
+    <br><br>
+
+    <label>Examiner Registration End:</label>
+    <input type="datetime-local" name="examiner_end"
+           value="{{ examination.examiner_registration_end.strftime('%Y-%m-%dT%H:%M') if examination.examiner_registration_end }}"
+           required>
+    <br><br>
+
+    <label>Student Booking Start:</label>
+    <input type="datetime-local" name="booking_start"
+           value="{{ examination.student_booking_start.strftime('%Y-%m-%dT%H:%M') if examination.student_booking_start }}"
+           required>
+    <br><br>
+
+    <label>Student Booking End:</label>
+    <input type="datetime-local" name="booking_end"
+           value="{{ examination.student_booking_end.strftime('%Y-%m-%dT%H:%M') if examination.student_booking_end }}"
+           required>
+    <br><br>
+
+    <button type="submit">Save Timeline</button>
+
+</form>
+
+<a href="{{ url_for('dashboards.admin_dashboard') }}">Back</a>
+
+</body>
+</html>

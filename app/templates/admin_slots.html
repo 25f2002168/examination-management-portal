@@ -1,0 +1,48 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>All Examination Slots</title>
+</head>
+<body>
+
+<h1>Examination Slots</h1>
+
+{% for slot in slots %}
+
+    <h3>{{ slot.examination.title }}</h3>
+
+    <p>Slot ID: {{ slot.id }}</p>
+    <p>Examiner: {{ slot.examiner.name }}</p>
+    <p>Start: {{ slot.start_time }}</p>
+    <p>End: {{ slot.end_time }}</p>
+    <p>Capacity: {{ slot.capacity }}</p>
+    <p>Bookings: {{ slot.bookings|length }}</p>
+
+    <form method="POST"
+          action="{{ url_for('dashboards.reassign_examiner', slot_id=slot.id) }}">
+
+        <label>Reassign Examiner:</label>
+
+       <select name="examiner_id" required>
+            {% for examiner in examiners %}
+                <option value="{{ examiner.id }}"
+                    {% if examiner.id == slot.examiner_id %}selected{% endif %}>
+                    {{ examiner.name }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Reassign</button>
+    </form>
+
+    <hr>
+
+{% else %}
+    <p>No slots found.</p>
+{% endfor %}
+
+<a href="{{ url_for('dashboards.admin_dashboard') }}">Dashboard</a>
+
+</body>
+</html>

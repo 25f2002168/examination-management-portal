@@ -1,0 +1,46 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Historical Records</title>
+</head>
+<body>
+
+<h1>Historical Records</h1>
+
+<h2>Examinations</h2>
+
+{% for examination in examinations %}
+    <div>
+        <p>ID: {{ examination.id }}</p>
+        <p>Title: {{ examination.title }}</p>
+        <p>Course: {{ examination.course.course_name }}</p>
+        <p>Status: {{ examination.status }}</p>
+    </div>
+    <hr>
+{% else %}
+    <p>No examinations found.</p>
+{% endfor %}
+
+<h2>Bookings</h2>
+
+{% for booking in bookings %}
+    <div>
+        <p>Booking ID: {{ booking.id }}</p>
+        <p>Student: {{ booking.student.name }}</p>
+        <p>Examination: {{ booking.slot.examination.title }}</p>
+        <p>Examiner: {{ booking.slot.examiner.name }}</p>
+        <p>Slot: {{ booking.slot.start_time }}</p>
+        <p>Status: {{ booking.status }}</p>
+        <p>Marks: {{ booking.marks_obtained if booking.marks_obtained is not none else 'Not evaluated' }}</p>
+        <p>Remarks: {{ booking.remarks or 'No remarks' }}</p>
+    </div>
+    <hr>
+{% else %}
+    <p>No booking history.</p>
+{% endfor %}
+
+<a href="{{ url_for('dashboards.admin_dashboard') }}">Dashboard</a>
+
+</body>
+</html>

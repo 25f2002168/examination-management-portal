@@ -1,3 +1,4 @@
+from datetime import datetime
 from functools import wraps
 
 from flask import Blueprint, session, redirect, url_for, abort, render_template, request
@@ -346,5 +347,136 @@ def admin_search():
         query=query,
         students=students,
         examiners=examiners,
+        examinations=examinations,
+        bookings=bookings)
+
+@dashboard_bp.route('/admin/examinations/timeline/<int:exam_id>', methods=['GET', 'POST'])
+@role_required('admin')
+def configure_timeline(exam_id):
+
+    examination = Examination.query.get_or_404(exam_id)
+
+    if request.method== 'POST':
+        examination.examiner_registration_start = datetime.fromisoformat(request.form['examiner_start'])
+        examination.examiner_registration_end = datetime.fromisoformat(request.form['examiner_end'])
+        examination.student_booking_start = datetime.fromisoformat(request.form['booking_start'])
+        examination.student_booking_end = datetime.fromisoformat(request.form['booking_end'])
+
+        db.session.commit()
+
+        return redirect(url_for('dashboards.admin_dashboard'))
+
+    return render_template(
+        'admin_timeline.html',
+        examination=examination)
+
+@dashboard_bp.route('/admin/examinations/toggle/<int:exam_id>/<control>', methods=['POST'])
+@role_required('admin')
+def toggle_exam_control(exam_id, control):
+
+    examination = Examination.query.get_or_404(exam_id)
+
+    if control == 'slots':
+        examination.is_slot_creation_open = not examination.is_slot_creation_open
+
+    elif control == 'booking':
+        examination.is_booking_open = not examination.is_booking_open
+
+    else:
+        return "invalid control",400
+
+    db.session.commit()
+
+    return redirect(url_for('dashboards.admin_dashboard'))
+
+@dashboard_bp.route('/admin/slots')
+@role_required('admin')
+def admin_slots():
+
+    slots = ExaminationSlot.query.order_by(
+        ExaminationSlot.start_time).all()
+
+    examiners = User.query.filter_by(
+        role='examiner',
+        is_approved=True,
+        is_active=True).all()
+
+    return render_template('admin_slots.html',
+        slots=slots,
+        examiners=examiners)
+
+@dashboard_bp.route('/admin/bookings', methods=['GET', 'POST'])
+@role_required('admin')
+def admin_bookings():
+
+    if request.method == 'POST':
+
+        booking_id = request.form.get('booking_id')
+        new_slot_id = request.form.get('new_slot_id')
+
+        booking = Booking.query.get_or_404(booking_id)
+        new_slot = ExaminationSlot.query.get_or_404(new_slot_id)
+
+        if not new_slot.is_active:
+            return "The selected slot is inactive"
+
+        if booking.status != 'booked':
+            return "Only active bookings can be rescheduled"
+
+        if new_slot.id == booking.slot_id:
+            return redirect(url_for('dashboards.admin_bookings'))
+
+        if new_slot.examination_id != booking.slot.examination_id:
+            return "Cannot move booking to a different examination"
+
+        current_bookings = Booking.query.filter_by(
+            slot_id=new_slot.id,
+            status='booked').count()
+
+        if current_bookings >= new_slot.capacity:
+            return "Selected slot is full"
+
+        booking.slot_id = new_slot.id
+        db.session.commit()
+
+        return redirect(url_for('dashboards.admin_bookings'))
+
+    bookings = Booking.query.all()
+    slots = ExaminationSlot.query.all()
+
+    return render_template('admin_bookings.html',
+        bookings=bookings,
+        slots=slots)
+
+@dashboard_bp.route('/admin/slots/reassign/<int:slot_id>', methods=['POST'])
+@role_required('admin')
+def reassign_examiner(slot_id):
+
+    slot = ExaminationSlot.query.get_or_404(slot_id)
+
+    examiner_id = request.form.get('examiner_id')
+
+    examiner = User.query.filter_by(
+        id=examiner_id,
+        role='examiner',
+        is_approved=True,
+        is_active=True).first()
+
+    if not examiner:
+        return "Invalid or inactive examiner"
+
+    slot.examiner_id = examiner.id
+    db.session.commit()
+
+    return redirect(url_for('dashboards.admin_slots'))
+
+@dashboard_bp.route('/admin/history')
+@role_required('admin')
+def admin_history():
+
+    examinations = Examination.query.all()
+    bookings = Booking.query.all()
+
+    return render_template('admin_history.html',
         examinations=examinations,
         bookings=bookings)
