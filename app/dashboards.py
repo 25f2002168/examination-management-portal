@@ -2,6 +2,7 @@ from datetime import datetime
 from functools import wraps
 
 from flask import Blueprint, session, redirect, url_for, abort, render_template, request
+from sqlalchemy import or_
 
 from app import db
 from app.models import User, Course, Examination, ExaminationSlot, Booking, ExaminationRubric
@@ -73,7 +74,25 @@ def examiner_dashboard():
 @dashboard_bp.route('/student/dashboard')
 @role_required('student')
 def student_dashboard():
-    return render_template('student_dashboard.html')
+
+    student_id = session.get('user_id')
+
+    bookings = Booking.query.filter_by(
+        student_id=student_id
+    ).order_by(Booking.id.desc()).all()
+
+    upcoming_bookings = [booking for booking in bookings
+        if booking.status == 'booked' and
+        booking.slot.start_time > datetime.now()]
+
+    completed_bookings = [booking for booking in bookings
+        if booking.marks_obtained is not None]
+
+    return render_template('student_dashboard.html',
+        bookings=bookings,
+        upcoming_bookings=upcoming_bookings,
+        completed_bookings=completed_bookings)
+
 
 @dashboard_bp.route('/admin/courses', methods=['GET', 'POST'])
 @role_required('admin')
@@ -568,3 +587,140 @@ def view_slot_students(slot_id):
     return render_template('slot_students.html',
         slot=slot,
         bookings=bookings)
+
+@dashboard_bp.route('/student/examinations')
+@role_required('student')
+def student_examinations():
+
+    search = request.args.get('q', '').strip()
+
+    query = Examination.query.join(Course)
+
+    if search:
+        query = query.filter(
+            or_(
+                Examination.title.ilike(f"%{search}%"),
+                Course.course_name.ilike(f"%{search}%"),
+                Course.course_code.ilike(f"%{search}%")
+            )
+        )
+
+    examinations = query.order_by(Examination.id.desc()).all()
+
+    return render_template('student_examinations.html',
+        examinations=examinations,
+        search=search)
+
+@dashboard_bp.route('/student/examination/<int:exam_id>')
+@role_required('student')
+def student_exam_slots(exam_id):
+
+    examination = Examination.query.get_or_404(exam_id)
+
+    slots = ExaminationSlot.query.filter_by(
+        examination_id=exam_id,
+        is_active=True
+    ).filter(
+        ExaminationSlot.start_time > datetime.now()
+    ).order_by(
+        ExaminationSlot.start_time
+    ).all()
+
+    return render_template('student_exam_slots.html',
+        examination=examination,
+        slots=slots)
+
+@dashboard_bp.route('/student/book/<int:slot_id>', methods=['POST'])
+@role_required('student')
+def book_slot(slot_id):
+
+    student_id = session.get('user_id')
+    slot = ExaminationSlot.query.get_or_404(slot_id)
+    examination = slot.examination
+
+    now = datetime.now()
+
+    # Admin controls
+    if not examination.is_booking_open:
+        return "Booking is currently closed by admin"
+
+    if examination.student_booking_start and now < examination.student_booking_start:
+        return "Booking has not started"
+
+    if examination.student_booking_end and now > examination.student_booking_end:
+        return "Booking deadline has passed"
+
+    # Slot validation
+    if not slot.is_active:
+        return "This slot is unavailable"
+
+    if slot.start_time <= now:
+        return "You cannot book a past slot"
+
+    # Capacity check
+    booked_count = Booking.query.filter_by(
+        slot_id=slot.id,
+        status='booked'
+    ).count()
+
+    if booked_count >= slot.capacity:
+        return "This slot is full"
+
+    # Prevent duplicate examination bookings
+    existing_exam_booking = Booking.query.join(
+        ExaminationSlot
+    ).filter(
+        Booking.student_id == student_id,
+        Booking.status == 'booked',
+        ExaminationSlot.examination_id == examination.id
+    ).first()
+
+    if existing_exam_booking:
+        return "You already have a booking for this examination"
+
+    # Prevent overlapping bookings
+    overlapping_booking = Booking.query.join(
+        ExaminationSlot
+    ).filter(
+        Booking.student_id == student_id,
+        Booking.status == 'booked',
+        ExaminationSlot.start_time < slot.end_time,
+        ExaminationSlot.end_time > slot.start_time
+    ).first()
+
+    if overlapping_booking:
+        return "You already have another examination during this time."
+
+    booking = Booking(
+        student_id=student_id,
+        slot_id=slot.id,
+        status='booked'
+    )
+
+    db.session.add(booking)
+    db.session.commit()
+
+    return redirect(url_for('dashboards.student_dashboard'))
+
+@dashboard_bp.route('/student/cancel/<int:booking_id>', methods=['POST'])
+@role_required('student')
+def cancel_booking(booking_id):
+
+    student_id = session.get('user_id')
+
+    booking = Booking.query.filter_by(
+        id=booking_id,
+        student_id=student_id
+    ).first_or_404()
+
+    if booking.status != 'booked':
+        return "This booking is already cancelled or completed"
+
+    if booking.slot.start_time <= datetime.now():
+        return "You cannot cancel a booking after its examination has started"
+
+    booking.status = 'cancelled'
+
+    db.session.commit()
+
+    return redirect(url_for('dashboards.student_dashboard'))

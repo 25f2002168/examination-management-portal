@@ -1,0 +1,85 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Browse Examinations</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<div class="container py-5">
+
+    <h2>Available Examinations</h2>
+
+    <a href="{{ url_for('dashboards.student_dashboard') }}"
+       class="btn btn-secondary mb-3">
+        Back to Dashboard
+    </a>
+
+    <form method="GET" class="mb-4">
+
+        <div class="input-group">
+
+            <input type="text"
+                   name="q"
+                   class="form-control"
+                   placeholder="Search course or examination..."
+                   value="{{ search }}">
+
+            <button class="btn btn-primary">
+                Search
+            </button>
+
+        </div>
+
+    </form>
+
+    {% for exam in examinations %}
+
+        {% if exam.status == 'published' %}
+
+        <div class="card mb-3">
+
+            <div class="card-body">
+
+                <h5>{{ exam.title }}</h5>
+
+                <p>
+                    <strong>Course Code:</strong>
+                    {{ exam.course.course_code }}
+                </p>
+
+                <p>
+                    <strong>Course:</strong>
+                    {{ exam.course.course_name }}
+                </p>
+
+                <p>{{ exam.description }}</p>
+
+                <a href="{{ url_for('dashboards.student_exam_slots', exam_id=exam.id) }}"
+                   class="btn btn-primary">
+                    View Available Slots
+                </a>
+
+            </div>
+
+        </div>
+
+        {% endif %}
+
+    {% else %}
+
+        <div class="alert alert-warning">
+            No examinations found.
+        </div>
+
+    {% endfor %}
+
+</div>
+
+</body>
+</html>
