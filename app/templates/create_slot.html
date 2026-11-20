@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create Examination Slot</title>
+</head>
+<body>
+
+<h1>Create Examination Slot</h1>
+
+<form method="POST">
+
+    <label>Examination:</label>
+
+    <select name="examination_id" required>
+        {% for examination in examinations %}
+            {% if examination.is_slot_creation_open %}
+                <option value="{{ examination.id }}">
+                    {{ examination.title }}
+                </option>
+            {% endif %}
+        {% endfor %}
+    </select>
+
+    <br><br>
+
+    <label>Start Time:</label>
+    <input type="datetime-local" name="start_time" required>
+
+    <br><br>
+
+    <label>End Time:</label>
+    <input type="datetime-local" name="end_time" required>
+
+    <br><br>
+
+    <label>Capacity:</label>
+    <input type="number" name="capacity" min="1" required>
+
+    <br><br>
+
+    <button type="submit">Create Slot</button>
+
+</form>
+
+<a href="{{ url_for('dashboards.examiner_dashboard') }}">
+    Back to Dashboard
+</a>
+
+</body>
+</html>

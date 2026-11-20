@@ -51,8 +51,7 @@ def admin_dashboard():
 
     examinations = Examination.query.all()
 
-    return render_template(
-        'admin_dashboard.html',
+    return render_template('admin_dashboard.html',
         total_courses=total_courses,
         total_examinations=total_examinations,
         total_examiners=total_examiners,
@@ -64,7 +63,12 @@ def admin_dashboard():
 @dashboard_bp.route('/examiner/dashboard')
 @role_required('examiner')
 def examiner_dashboard():
-    return render_template('examiner_dashboard.html')
+    examiner_id = session.get('user_id')
+
+    slots = ExaminationSlot.query.filter_by(examiner_id=examiner_id).order_by(ExaminationSlot.start_time).all()
+
+    return render_template('examiner_dashboard.html',
+                           slots=slots)
 
 @dashboard_bp.route('/student/dashboard')
 @role_required('student')
@@ -479,4 +483,88 @@ def admin_history():
 
     return render_template('admin_history.html',
         examinations=examinations,
+        bookings=bookings)
+
+@dashboard_bp.route('/examiner/create-slot', methods=['GET', 'POST'])
+@role_required('examiner')
+def create_slot():
+
+    examiner_id = session.get('user_id')
+
+    examinations = Examination.query.all()
+
+    if request.method == 'POST':
+
+        examination_id = request.form.get('examination_id')
+        start_time = datetime.fromisoformat(request.form.get('start_time'))
+        end_time = datetime.fromisoformat(request.form.get('end_time'))
+        capacity = int(request.form.get('capacity'))
+
+        examination = Examination.query.get_or_404(examination_id)
+
+        now = datetime.now()
+
+        if not examination.is_slot_creation_open:
+            return "Slot creation is closed by Admin"
+
+        if examination.examiner_registration_start and now < examination.examiner_registration_start:
+            return "Slot creation period has not started"
+
+        if examination.examiner_registration_end and now > examination.examiner_registration_end:
+            return "Slot creation period has ended"
+
+        if start_time >= end_time:
+            return "End time must be after start time"
+
+        if start_time <= now:
+            return "Slots must be created for a future time"
+
+        if capacity <= 0:
+            return "Capacity must be greater than zero"
+
+        overlapping_slot = ExaminationSlot.query.filter(
+            ExaminationSlot.examiner_id == examiner_id,
+            ExaminationSlot.start_time < end_time,
+            ExaminationSlot.end_time > start_time,
+            ExaminationSlot.is_active == True
+        ).first()
+
+        if overlapping_slot:
+            return "You already have another slot during this time"
+
+        new_slot = ExaminationSlot(
+            examination_id=examination.id,
+            examiner_id=examiner_id,
+            start_time=start_time,
+            end_time=end_time,
+            capacity=capacity,
+            is_active=True
+        )
+
+        db.session.add(new_slot)
+        db.session.commit()
+
+        return redirect(url_for('dashboards.examiner_dashboard'))
+
+    return render_template('create_slot.html',
+        examinations=examinations)
+
+@dashboard_bp.route('/examiner/slot/<int:slot_id>')
+@role_required('examiner')
+def view_slot_students(slot_id):
+
+    examiner_id = session.get('user_id')
+
+    slot = ExaminationSlot.query.filter_by(
+        id=slot_id,
+        examiner_id=examiner_id
+    ).first_or_404()
+
+    bookings = Booking.query.filter_by(
+        slot_id=slot.id,
+        status='booked'
+    ).all()
+
+    return render_template('slot_students.html',
+        slot=slot,
         bookings=bookings)

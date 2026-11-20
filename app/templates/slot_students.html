@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Booked Students</title>
+</head>
+<body>
+
+<h1>Booked Students</h1>
+
+<h2>{{ slot.examination.title }}</h2>
+
+<p>Slot: {{ slot.start_time }} - {{ slot.end_time }}</p>
+
+<p>Capacity: {{ slot.capacity }}</p>
+
+<p>Current Bookings: {{ bookings|length }}</p>
+
+<hr>
+
+{% for booking in bookings %}
+
+    <div>
+        <p>Student ID: {{ booking.student.id }}</p>
+        <p>Name: {{ booking.student.name }}</p>
+        <p>Email: {{ booking.student.email }}</p>
+        <p>Booking ID: {{ booking.id }}</p>
+    </div>
+
+    <hr>
+
+{% else %}
+    <p>No students have booked this slot yet.</p>
+{% endfor %}
+
+<a href="{{ url_for('dashboards.examiner_dashboard') }}">
+    Back to Dashboard
+</a>
+
+</body>
+</html>

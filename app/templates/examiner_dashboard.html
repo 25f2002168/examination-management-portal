@@ -1,22 +1,43 @@
-
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Examiner Dashboard - EMP</title>
+    <title>Examiner Dashboard</title>
 </head>
 <body>
-    <h1>Examiner Dashboard</h1>
-    <p>Welcome to your Examiner Portal.</p>
 
-    <h2>Examiner Features</h2>
-    <ul>
-        <li>Create Examination Slots</li>
-        <li>View Booked Students</li>
-        <li>View Examination Schedule</li>
-        <li>Evaluate Student Examinations</li>
-        <li>Submit Marks and Remarks</li>
-    </ul>
+<h1>Examiner Dashboard</h1>
 
-    <a href="{{ url_for('auth.logout') }}">Logout</a>
+<a href="{{ url_for('dashboards.create_slot') }}">
+    Create New Slot
+</a>
+
+<hr>
+
+<h2>My Examination Slots</h2>
+
+{% for slot in slots %}
+
+    <div>
+        <h3>{{ slot.examination.title }}</h3>
+
+        <p>Slot ID: {{ slot.id }}</p>
+        <p>Start: {{ slot.start_time }}</p>
+        <p>End: {{ slot.end_time }}</p>
+        <p>Capacity: {{ slot.capacity }}</p>
+        <p>Booked Students: {{ slot.bookings|selectattr('status', 'equalto', 'booked')|list|length }}</p>
+
+        <a href="{{ url_for('dashboards.view_slot_students', slot_id=slot.id) }}">
+            View Booked Students
+        </a>
+    </div>
+
+    <hr>
+
+{% else %}
+    <p>You haven't created any slots yet.</p>
+{% endfor %}
+
+<a href="{{ url_for('auth.logout') }}">Logout</a>
+
 </body>
 </html>
