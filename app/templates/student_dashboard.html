@@ -142,7 +142,18 @@
 
                 <td>
                     {% if booking.marks_obtained is not none %}
-                        {{ booking.marks_obtained }}
+
+                        <strong>Breakdown:</strong>
+
+                        {% for mark in rubric_marks_by_booking.get(booking.id, []) %}
+
+                            <div>
+                                {{ mark.rubric.criterion }}:
+                                {{ mark.marks }}/{{ mark.rubric.max_marks }}
+                            </div>
+
+                        {% endfor %}
+
                     {% else %}
                         -
                     {% endif %}

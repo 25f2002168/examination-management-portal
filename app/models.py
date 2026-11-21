@@ -129,3 +129,24 @@ class Booking(db.Model):
     student= db.relationship('User')
 
     slot = db.relationship('ExaminationSlot', back_populates='bookings')
+
+class RubricMark(db.Model):
+    __tablename__ = 'rubric_marks'
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    booking_id = db.Column(db.Integer,db.ForeignKey('bookings.id'),nullable=False)
+
+    rubric_id = db.Column(db.Integer,db.ForeignKey('examination_rubrics.id'),nullable=False)
+
+    marks = db.Column(db.Float, nullable=False)
+
+    booking = db.relationship('Booking')
+    rubric = db.relationship('ExaminationRubric')
+
+    __table_args__ = (db.UniqueConstraint(
+            'booking_id',
+            'rubric_id',
+            name='unique_booking_rubric'
+        ),
+    )

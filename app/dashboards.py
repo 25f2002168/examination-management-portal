@@ -5,7 +5,7 @@ from flask import Blueprint, session, redirect, url_for, abort, render_template,
 from sqlalchemy import or_
 
 from app import db
-from app.models import User, Course, Examination, ExaminationSlot, Booking, ExaminationRubric
+from app.models import User, Course, Examination, ExaminationSlot, Booking, ExaminationRubric, RubricMark
 
 from app.models import User
 
@@ -88,10 +88,24 @@ def student_dashboard():
     completed_bookings = [booking for booking in bookings
         if booking.marks_obtained is not None]
 
+    rubric_marks = RubricMark.query.filter(
+        RubricMark.booking_id.in_(
+            [booking.id for booking in bookings]
+        )
+    ).all() if bookings else []
+
+    rubric_marks_by_booking = {}
+
+    for mark in rubric_marks:
+        rubric_marks_by_booking.setdefault(
+            mark.booking_id, []
+        ).append(mark)
+
     return render_template('student_dashboard.html',
         bookings=bookings,
         upcoming_bookings=upcoming_bookings,
-        completed_bookings=completed_bookings)
+        completed_bookings=completed_bookings,
+        rubric_marks_by_booking=rubric_marks_by_booking)
 
 
 @dashboard_bp.route('/admin/courses', methods=['GET', 'POST'])
@@ -724,3 +738,97 @@ def cancel_booking(booking_id):
     db.session.commit()
 
     return redirect(url_for('dashboards.student_dashboard'))
+
+@dashboard_bp.route('/examiner/evaluate/<int:booking_id>', methods=['GET', 'POST'])
+@role_required('examiner')
+def evaluate_student(booking_id):
+
+    examiner_id = session.get('user_id')
+
+    # Examiner can only access their own bookings
+    booking = Booking.query.join(
+        ExaminationSlot
+    ).filter(
+        Booking.id == booking_id,
+        ExaminationSlot.examiner_id == examiner_id
+    ).first_or_404()
+
+    examination = booking.slot.examination
+
+    rubrics = ExaminationRubric.query.filter_by(
+        examination_id=examination.id
+    ).all()
+
+    if not rubrics:
+        return "No rubrics configured for this examination."
+
+    if booking.status != 'booked':
+        return "This booking is not eligible for evaluation."
+
+    if booking.slot.start_time > datetime.now():
+        return "You cannot evaluate a student before the examination."
+
+    if request.method == 'POST':
+
+        total_marks = 0
+        submitted_marks = []
+
+        # Validate every criterion
+        for rubric in rubrics:
+
+            field_name = f'rubric_{rubric.id}'
+
+            try:
+                marks = float(request.form.get(field_name, ''))
+            except (ValueError, TypeError):
+                return f"Invalid marks entered for {rubric.criterion}."
+
+            if marks < 0 or marks > rubric.max_marks:
+                return (
+                    f"Marks for {rubric.criterion} "
+                    f"must be between 0 and {rubric.max_marks}."
+                )
+
+            total_marks += marks
+
+            submitted_marks.append((rubric, marks))
+
+        remarks = request.form.get('remarks', '').strip()
+
+        # Save/update individual rubric marks
+        for rubric, marks in submitted_marks:
+
+            rubric_mark = RubricMark.query.filter_by(
+                booking_id=booking.id,
+                rubric_id=rubric.id
+            ).first()
+
+            if rubric_mark:
+                rubric_mark.marks = marks
+            else:
+                rubric_mark = RubricMark(
+                    booking_id=booking.id,
+                    rubric_id=rubric.id,
+                    marks=marks
+                )
+                db.session.add(rubric_mark)
+
+        booking.marks_obtained = total_marks
+        booking.remarks = remarks
+
+        db.session.commit()
+
+        return redirect(url_for('dashboards.view_slot_students',slot_id=booking.slot_id))
+
+    # Load previously saved marks
+    existing_marks = {
+        mark.rubric_id: mark.marks
+        for mark in RubricMark.query.filter_by(
+            booking_id=booking.id
+        ).all()
+    }
+
+    return render_template('examiner_evaluate.html',
+        booking=booking,
+        rubrics=rubrics,
+        existing_marks=existing_marks)

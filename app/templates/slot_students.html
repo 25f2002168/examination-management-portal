@@ -26,6 +26,10 @@
         <p>Booking ID: {{ booking.id }}</p>
     </div>
 
+    <a href="{{ url_for('dashboards.evaluate_student', booking_id=booking.id) }}" class="btn btn-primary btn-sm">
+        Evaluate Student
+    </a>
+
     <hr>
 
 {% else %}
