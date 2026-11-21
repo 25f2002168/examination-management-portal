@@ -1,3 +1,4 @@
+from datetime import datetime
 
 from app import db
 
@@ -150,3 +151,26 @@ class RubricMark(db.Model):
             name='unique_booking_rubric'
         ),
     )
+
+class AdminActionLog(db.Model):
+    __tablename__ = 'admin_action_logs'
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    admin_id = db.Column(
+        db.Integer,
+        db.ForeignKey('users.id'),
+        nullable=False
+    )
+
+    action = db.Column(db.String(100), nullable=False)
+
+    details = db.Column(db.Text, nullable=False)
+
+    timestamp = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
+
+    admin = db.relationship('User')

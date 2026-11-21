@@ -22,18 +22,25 @@
     <form method="POST"
           action="{{ url_for('dashboards.reassign_examiner', slot_id=slot.id) }}">
 
-        <label>Reassign Examiner:</label>
+        <select name="examiner_id" class="form-select">
 
-       <select name="examiner_id" required>
             {% for examiner in examiners %}
+
                 <option value="{{ examiner.id }}"
                     {% if examiner.id == slot.examiner_id %}selected{% endif %}>
+
                     {{ examiner.name }}
+
                 </option>
+
             {% endfor %}
+
         </select>
 
-        <button type="submit">Reassign</button>
+        <button class="btn btn-warning btn-sm mt-2">
+            Reassign Examiner
+        </button>
+
     </form>
 
     <hr>

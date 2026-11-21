@@ -5,7 +5,8 @@ from flask import Blueprint, session, redirect, url_for, abort, render_template,
 from sqlalchemy import or_
 
 from app import db
-from app.models import User, Course, Examination, ExaminationSlot, Booking, ExaminationRubric, RubricMark
+from app.models import User, Course, Examination, ExaminationSlot, Booking, ExaminationRubric, RubricMark, \
+    AdminActionLog
 
 from app.models import User
 
@@ -346,46 +347,80 @@ def toggle_examiner(user_id):
 @role_required('admin')
 def admin_search():
 
-    query = request.args.get('q', '').strip()
+    search = request.args.get('q', '').strip()
 
     students = []
     examiners = []
+    courses = []
     examinations = []
     bookings = []
 
-    if query:
-        search_term = f"%{query}%"
+    if search:
 
+        # Students
         students = User.query.filter(
             User.role == 'student',
-            (User.name.ilike(search_term) |
-             User.email.ilike(search_term) |
-             (User.id == int(query) if query.isdigit() else False))
+            or_(
+                User.name.ilike(f'%{search}%'),
+                User.email.ilike(f'%{search}%'),
+                User.id == int(search) if search.isdigit() else False
+            )
         ).all()
 
+        # Examiners
         examiners = User.query.filter(
             User.role == 'examiner',
-            (User.name.ilike(search_term) |
-             User.email.ilike(search_term) |
-             (User.id == int(query) if query.isdigit() else False))
+            or_(
+                User.name.ilike(f'%{search}%'),
+                User.email.ilike(f'%{search}%'),
+                User.id == int(search) if search.isdigit() else False
+            )
         ).all()
 
+        # Courses
+        courses = Course.query.filter(
+            or_(
+                Course.course_code.ilike(f'%{search}%'),
+                Course.course_name.ilike(f'%{search}%')
+            )
+        ).all()
+
+        # Examinations
         examinations = Examination.query.filter(
-            Examination.title.ilike(search_term) |
-            Examination.id.cast(db.String).ilike(search_term)
+            or_(
+                Examination.title.ilike(f'%{search}%'),
+                Examination.id == int(search) if search.isdigit() else False
+            )
         ).all()
 
-        bookings = Booking.query.filter(
-            Booking.id.cast(db.String).ilike(search_term)
+        # Bookings
+        bookings = Booking.query.join(
+            User, Booking.student_id == User.id
+        ).join(
+            ExaminationSlot
+        ).join(
+            Examination
+        ).join(
+            Course
+        ).filter(
+            or_(
+                User.name.ilike(f'%{search}%'),
+                User.email.ilike(f'%{search}%'),
+                Examination.title.ilike(f'%{search}%'),
+                Course.course_code.ilike(f'%{search}%'),
+                Booking.id == int(search) if search.isdigit() else False
+            )
         ).all()
 
     return render_template(
         'admin_search.html',
-        query=query,
+        search=search,
         students=students,
         examiners=examiners,
+        courses=courses,
         examinations=examinations,
-        bookings=bookings)
+        bookings=bookings
+    )
 
 @dashboard_bp.route('/admin/examinations/timeline/<int:exam_id>', methods=['GET', 'POST'])
 @role_required('admin')
@@ -507,6 +542,17 @@ def admin_bookings():
 
         booking.slot_id = new_slot.id
 
+        log = AdminActionLog(
+            admin_id=session.get('user_id'),
+            action="Booking Rescheduled",
+            details=(
+                f"Booking #{booking.id} for {booking.student.name} "
+                f"moved from Slot #{old_slot.id} to Slot #{new_slot.id}"
+            )
+        )
+
+        db.session.add(log)
+
         db.session.commit()
 
         return redirect(url_for('dashboards.admin_bookings'))
@@ -535,12 +581,41 @@ def reassign_examiner(slot_id):
         id=examiner_id,
         role='examiner',
         is_approved=True,
-        is_active=True).first()
+        is_active=True
+    ).first()
 
     if not examiner:
-        return "Invalid or inactive examiner"
+        return "Invalid, inactive, or unapproved examiner"
+
+    if slot.examiner_id == examiner.id:
+        return redirect(url_for('dashboards.admin_slots'))
+
+    conflict = ExaminationSlot.query.filter(
+        ExaminationSlot.examiner_id == examiner.id,
+        ExaminationSlot.id != slot.id,
+        ExaminationSlot.is_active == True,
+        ExaminationSlot.start_time < slot.end_time,
+        ExaminationSlot.end_time > slot.start_time
+    ).first()
+
+    if conflict:
+        return "This examiner already has another slot during this time"
 
     slot.examiner_id = examiner.id
+
+    old_examiner = slot.examiner.name
+
+    log = AdminActionLog(
+        admin_id=session.get('user_id'),
+        action="Examiner Reassigned",
+        details=(
+            f"Slot #{slot.id}: examiner changed from "
+            f"{old_examiner} to {examiner.name}"
+        )
+    )
+
+    db.session.add(log)
+
     db.session.commit()
 
     return redirect(url_for('dashboards.admin_slots'))
@@ -549,12 +624,32 @@ def reassign_examiner(slot_id):
 @role_required('admin')
 def admin_history():
 
-    examinations = Examination.query.all()
-    bookings = Booking.query.all()
+    status = request.args.get('status', '')
+    examination_id = request.args.get('examination_id', '')
+
+    query = Booking.query.join(
+        ExaminationSlot
+    ).join(Examination)
+
+    if status:
+        query = query.filter(Booking.status == status)
+
+    if examination_id:
+        query = query.filter(Examination.id == examination_id)
+
+    bookings = query.order_by(
+        ExaminationSlot.start_time.desc()
+    ).all()
+
+    examinations = Examination.query.order_by(
+        Examination.title
+    ).all()
 
     return render_template('admin_history.html',
+        bookings=bookings,
         examinations=examinations,
-        bookings=bookings)
+        selected_status=status,
+        selected_examination=examination_id)
 
 @dashboard_bp.route('/examiner/create-slot', methods=['GET', 'POST'])
 @role_required('examiner')
@@ -870,3 +965,14 @@ def evaluate_student(booking_id):
         booking=booking,
         rubrics=rubrics,
         existing_marks=existing_marks)
+
+@dashboard_bp.route('/admin/audit-log')
+@role_required('admin')
+def admin_audit_log():
+
+    logs = AdminActionLog.query.order_by(
+        AdminActionLog.timestamp.desc()
+    ).all()
+
+    return render_template('admin_audit_log.html',
+        logs=logs)
