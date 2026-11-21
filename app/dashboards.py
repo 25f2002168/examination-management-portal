@@ -454,32 +454,70 @@ def admin_bookings():
         booking = Booking.query.get_or_404(booking_id)
         new_slot = ExaminationSlot.query.get_or_404(new_slot_id)
 
-        if not new_slot.is_active:
-            return "The selected slot is inactive"
+        student_id = booking.student_id
+        old_slot = booking.slot
 
         if booking.status != 'booked':
             return "Only active bookings can be rescheduled"
 
-        if new_slot.id == booking.slot_id:
-            return redirect(url_for('dashboards.admin_bookings'))
+        if not new_slot.is_active:
+            return "The selected slot is inactive"
 
-        if new_slot.examination_id != booking.slot.examination_id:
-            return "Cannot move booking to a different examination"
+        if new_slot.start_time <= datetime.now():
+            return "Cannot reschedule to a past slot"
+
+        if new_slot.examination_id != old_slot.examination_id:
+            return "Cannot move booking to another examination"
+
+        if new_slot.id == old_slot.id:
+            return redirect(url_for('dashboards.admin_bookings'))
 
         current_bookings = Booking.query.filter_by(
             slot_id=new_slot.id,
-            status='booked').count()
+            status='booked'
+        ).count()
 
         if current_bookings >= new_slot.capacity:
             return "Selected slot is full"
 
+        duplicate = Booking.query.join(
+            ExaminationSlot
+        ).filter(
+            Booking.student_id == student_id,
+            Booking.status == 'booked',
+            ExaminationSlot.examination_id == new_slot.examination_id,
+            Booking.id != booking.id
+        ).first()
+
+        if duplicate:
+            return "Student already has another booking for this examination."
+
+        conflict = Booking.query.join(
+            ExaminationSlot
+        ).filter(
+            Booking.student_id == student_id,
+            Booking.status == 'booked',
+            Booking.id != booking.id,
+            ExaminationSlot.start_time < new_slot.end_time,
+            ExaminationSlot.end_time > new_slot.start_time
+        ).first()
+
+        if conflict:
+            return "Student has another examination during this time"
+
         booking.slot_id = new_slot.id
+
         db.session.commit()
 
         return redirect(url_for('dashboards.admin_bookings'))
 
-    bookings = Booking.query.all()
-    slots = ExaminationSlot.query.all()
+    bookings = Booking.query.order_by(
+        Booking.id.desc()
+    ).all()
+
+    slots = ExaminationSlot.query.order_by(
+        ExaminationSlot.start_time
+    ).all()
 
     return render_template('admin_bookings.html',
         bookings=bookings,
