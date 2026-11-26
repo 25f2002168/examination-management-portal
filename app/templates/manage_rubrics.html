@@ -1,91 +1,147 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Manage Examination Rubrics</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Rubrics - EMP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 </head>
-<body>
+<body class="bg-light min-vh-100 d-flex flex-column">
+    {% include 'navbar.html' %}
+    {% include 'flash.html' %}
 
-    <h1>Examination Rubric Management</h1>
-
-    <h2>Create Rubric</h2>
-
-    {% if examinations %}
-
-        <form method="POST">
-
-            <label>Select Examination:</label>
-
-            <select name="examination_id" required>
-                {% for examination in examinations %}
-                    <option value="{{ examination.id }}">
-                        {{ examination.title }}
-                    </option>
-                {% endfor %}
-            </select>
-
-            <br><br>
-
-            <label>Evaluation Criterion:</label>
-            <input type="text" name="criterion" required>
-
-            <br><br>
-
-            <label>Description:</label>
-            <textarea name="description"></textarea>
-
-            <br><br>
-
-            <label>Maximum Marks:</label>
-            <input type="number" name="max_marks"
-                   min="0.01" step="0.01" required>
-
-            <br><br>
-
-            <button type="submit">Add Rubric</button>
-
-        </form>
-
-    {% else %}
-
-        <p>Create an examination before adding its rubric.</p>
-
-    {% endif %}
-
-    <hr>
-
-    <h2>Existing Rubrics</h2>
-
-    {% for rubric in rubrics %}
-
-        <div>
-            <h3>{{ rubric.criterion }}</h3>
-
-            <p>Examination: {{ rubric.examination.title }}</p>
-            <p>Description: {{ rubric.description }}</p>
-            <p>Maximum Marks: {{ rubric.max_marks }}</p>
+    <div class="container py-4 flex-grow-1">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="fw-bold mb-1">
+                    <i class="bi bi-list-check text-primary me-2"></i>Evaluation Rubric Management
+                </h2>
+                <p class="text-muted mb-0">Define evaluation criteria and maximum marks for examinations.</p>
+            </div>
+            <a href="{{ url_for('dashboards.admin_dashboard') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+            </a>
         </div>
 
-        <a href="{{ url_for('dashboards.edit_rubric', rubric_id=rubric.id) }}">
-            Edit
-        </a>
+        <div class="row g-4">
+            <!-- Create Rubric Form -->
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 rounded-3">
+                    <div class="card-header bg-white py-3 border-0">
+                        <h5 class="fw-bold mb-0">
+                            <i class="bi bi-plus-circle-fill text-primary me-1"></i> Add Evaluation Rubric
+                        </h5>
+                    </div>
+                    <div class="card-body pt-0">
+                        {% if examinations %}
+                            <form method="POST">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Select Examination</label>
+                                    <select name="examination_id" class="form-select" required>
+                                        {% for exam in examinations %}
+                                            <option value="{{ exam.id }}">
+                                                {{ exam.title }} ({{ exam.course.course_code }})
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
 
-        <form method="POST"
-        action="{{ url_for('dashboards.delete_rubric', rubric_id=rubric.id) }}"
-        style="display:inline;">
-        <button type="submit">Delete</button>
-        </form>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Evaluation Criterion</label>
+                                    <input type="text" name="criterion" class="form-control" placeholder="e.g. Code Quality &amp; Cleanliness" required>
+                                </div>
 
-        <hr>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Description</label>
+                                    <textarea name="description" class="form-control" rows="3" placeholder="Guidance for examiners..."></textarea>
+                                </div>
 
-    {% else %}
+                                <div class="mb-4">
+                                    <label class="form-label fw-semibold">Maximum Marks</label>
+                                    <input type="number" name="max_marks" class="form-control" min="0.01" step="0.01" placeholder="e.g. 25.00" required>
+                                </div>
 
-        <p>No rubrics available.</p>
+                                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                                    <i class="bi bi-plus-circle me-1"></i> Add Rubric
+                                </button>
+                            </form>
+                        {% else %}
+                            <div class="alert alert-warning mb-0">
+                                <i class="bi bi-exclamation-triangle me-1"></i>
+                                Please create an examination before adding rubrics.
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
 
-    {% endfor %}
+            <!-- Existing Rubrics Table -->
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 rounded-3">
+                    <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                        <h5 class="fw-bold mb-0">
+                            <i class="bi bi-card-checklist text-secondary me-1"></i> Existing Rubrics
+                        </h5>
+                        <span class="badge bg-secondary-subtle text-secondary">{{ rubrics|length }} Criteria</span>
+                    </div>
 
-    <a href="{{ url_for('dashboards.admin_dashboard') }}">
-        Back to Dashboard
-    </a>
+                    {% if rubrics %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-3">Criterion</th>
+                                        <th>Examination</th>
+                                        <th>Description</th>
+                                        <th>Max Marks</th>
+                                        <th class="text-end pe-3">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for rubric in rubrics %}
+                                    <tr>
+                                        <td class="ps-3 fw-bold text-dark">{{ rubric.criterion }}</td>
+                                        <td>
+                                            <span class="badge bg-light text-dark border">
+                                                {{ rubric.examination.title }}
+                                            </span>
+                                        </td>
+                                        <td class="text-muted small text-truncate" style="max-width: 180px;">
+                                            {{ rubric.description or '—' }}
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-success-subtle text-success fw-bold fs-6">
+                                                {{ rubric.max_marks }}
+                                            </span>
+                                        </td>
+                                        <td class="text-end pe-3">
+                                            <a href="{{ url_for('dashboards.edit_rubric', rubric_id=rubric.id) }}" class="btn btn-sm btn-outline-primary me-1">
+                                                <i class="bi bi-pencil-square"></i> Edit
+                                            </a>
+                                            <form method="POST" action="{{ url_for('dashboards.delete_rubric', rubric_id=rubric.id) }}" style="display:inline;">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this rubric criterion?')">
+                                                    <i class="bi bi-trash"></i> Delete
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="card-body text-center py-5">
+                            <i class="bi bi-list-nested fs-1 text-muted mb-2 d-block"></i>
+                            <p class="text-muted mb-0">No evaluation rubrics defined yet.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
 
+    {% include 'footer.html' %}
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

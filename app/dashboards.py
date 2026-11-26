@@ -1,7 +1,7 @@
 from datetime import datetime
 from functools import wraps
 
-from flask import Blueprint, session, redirect, url_for, abort, render_template, request
+from flask import Blueprint, session, redirect, url_for, abort, render_template, request, flash
 from sqlalchemy import or_
 
 from app import db
@@ -192,7 +192,7 @@ def manage_examinations():
             title = title,
             description=description,
             course_id=course_id,
-            status='draft'
+            status='published'
         )
 
         db.session.add(new_examination)
@@ -434,12 +434,17 @@ def configure_timeline(exam_id):
         examination.student_booking_start = datetime.fromisoformat(request.form['booking_start'])
         examination.student_booking_end = datetime.fromisoformat(request.form['booking_end'])
 
+        if  examination.examiner_registration_start >= examination.examiner_registration_end:
+            return "Examiner registration start must be before end"
+
+        if examination.student_booking_start  >= examination.student_booking_end:
+            return "Booking start must be before end"
+
         db.session.commit()
 
         return redirect(url_for('dashboards.admin_dashboard'))
 
-    return render_template(
-        'admin_timeline.html',
+    return render_template('admin_timeline.html',
         examination=examination)
 
 @dashboard_bp.route('/admin/examinations/toggle/<int:exam_id>/<control>', methods=['POST'])
@@ -836,7 +841,7 @@ def book_slot(slot_id):
     ).first()
 
     if overlapping_booking:
-        return "You already have another examination during this time."
+        return "You already have another examination during this time"
 
     booking = Booking(
         student_id=student_id,
@@ -847,6 +852,7 @@ def book_slot(slot_id):
     db.session.add(booking)
     db.session.commit()
 
+    flash("Booking successful!", "success")
     return redirect(url_for('dashboards.student_dashboard'))
 
 @dashboard_bp.route('/student/cancel/<int:booking_id>', methods=['POST'])

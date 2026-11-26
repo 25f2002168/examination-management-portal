@@ -1,43 +1,102 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Examiner Dashboard</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examiner Dashboard - EMP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 </head>
-<body>
+<body class="bg-light min-vh-100 d-flex flex-column">
+    {% include 'navbar.html' %}
+    {% include 'flash.html' %}
 
-<h1>Examiner Dashboard</h1>
+    <div class="container py-4 flex-grow-1">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4 pb-2 border-bottom">
+            <div>
+                <h2 class="fw-bold mb-1">
+                    <i class="bi bi-person-workspace text-primary me-2"></i>Examiner Dashboard
+                </h2>
+                <p class="text-muted mb-0">Manage examination slots and conduct student evaluations.</p>
+            </div>
+            <a href="{{ url_for('dashboards.create_slot') }}" class="btn btn-primary shadow-sm">
+                <i class="bi bi-plus-circle me-1"></i> Create New Slot
+            </a>
+        </div>
 
-<a href="{{ url_for('dashboards.create_slot') }}">
-    Create New Slot
-</a>
+        <!-- My Examination Slots -->
+        <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
+            <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0">
+                    <i class="bi bi-calendar3 text-secondary me-1"></i> My Examination Slots
+                </h5>
+                <span class="badge bg-secondary-subtle text-secondary">{{ slots|length }} Slots</span>
+            </div>
 
-<hr>
-
-<h2>My Examination Slots</h2>
-
-{% for slot in slots %}
-
-    <div>
-        <h3>{{ slot.examination.title }}</h3>
-
-        <p>Slot ID: {{ slot.id }}</p>
-        <p>Start: {{ slot.start_time }}</p>
-        <p>End: {{ slot.end_time }}</p>
-        <p>Capacity: {{ slot.capacity }}</p>
-        <p>Booked Students: {{ slot.bookings|selectattr('status', 'equalto', 'booked')|list|length }}</p>
-
-        <a href="{{ url_for('dashboards.view_slot_students', slot_id=slot.id) }}">
-            View Booked Students
-        </a>
+            {% if slots %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Slot</th>
+                                <th>Examination</th>
+                                <th>Schedule</th>
+                                <th>Booked / Capacity</th>
+                                <th class="text-end pe-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for slot in slots %}
+                            {% set booked_count = slot.bookings|selectattr('status', 'equalto', 'booked')|list|length %}
+                            <tr>
+                                <td class="ps-4">
+                                    <span class="badge bg-light text-dark border">#{{ slot.id }}</span>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ slot.examination.title }}</div>
+                                    <small class="text-muted">{{ slot.examination.course.course_name }}</small>
+                                </td>
+                                <td>
+                                    <div class="small fw-semibold">
+                                        <i class="bi bi-calendar-event text-muted me-1"></i>
+                                        {{ slot.start_time.strftime('%d %b %Y') if slot.start_time.strftime is defined else slot.start_time }}
+                                    </div>
+                                    <div class="small text-muted">
+                                        <i class="bi bi-clock text-muted me-1"></i>
+                                        {{ slot.start_time.strftime('%I:%M %p') if slot.start_time.strftime is defined else slot.start_time }}
+                                        -
+                                        {{ slot.end_time.strftime('%I:%M %p') if slot.end_time.strftime is defined else slot.end_time }}
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge {{ 'bg-danger' if booked_count >= slot.capacity else 'bg-primary' }} fs-6">
+                                        {{ booked_count }} / {{ slot.capacity }}
+                                    </span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <a href="{{ url_for('dashboards.view_slot_students', slot_id=slot.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-people me-1"></i> View Booked Students
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-calendar-x fs-1 text-muted mb-2 d-block"></i>
+                    <h5 class="text-muted">No examination slots created yet</h5>
+                    <p class="small text-muted mb-3">Create slots during the open examiner registration window.</p>
+                    <a href="{{ url_for('dashboards.create_slot') }}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-circle me-1"></i> Create Your First Slot
+                    </a>
+                </div>
+            {% endif %}
+        </div>
     </div>
 
-    <hr>
-
-{% else %}
-    <p>You haven't created any slots yet.</p>
-{% endfor %}
-
-<a href="{{ url_for('auth.logout') }}">Logout</a>
-
+    {% include 'footer.html' %}
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

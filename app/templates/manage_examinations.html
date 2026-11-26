@@ -1,90 +1,148 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Manage Examinations</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Examinations - EMP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 </head>
-<body>
+<body class="bg-light min-vh-100 d-flex flex-column">
+    {% include 'navbar.html' %}
+    {% include 'flash.html' %}
 
-    <h1>Examination Management</h1>
+    <div class="container py-4 flex-grow-1">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="fw-bold mb-1">
+                    <i class="bi bi-card-checklist text-primary me-2"></i>Examination Management
+                </h2>
+                <p class="text-muted mb-0">Create, configure, and manage course examinations.</p>
+            </div>
+            <a href="{{ url_for('dashboards.admin_dashboard') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+            </a>
+        </div>
 
-    <h2>Create Examination</h2>
+        <div class="row g-4">
+            <!-- Create Examination Form -->
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 rounded-3">
+                    <div class="card-header bg-white py-3 border-0">
+                        <h5 class="fw-bold mb-0">
+                            <i class="bi bi-plus-circle-fill text-primary me-1"></i> Create Examination
+                        </h5>
+                    </div>
+                    <div class="card-body pt-0">
+                        {% if courses %}
+                            <form method="POST">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Select Course</label>
+                                    <select name="course_id" class="form-select" required>
+                                        {% for course in courses %}
+                                            <option value="{{ course.id }}">
+                                                {{ course.course_code }} - {{ course.course_name }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
 
-    {% if courses %}
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Examination Title</label>
+                                    <input type="text" name="title" class="form-control" placeholder="e.g. Midterm Practical Exam" required>
+                                </div>
 
-        <form method="POST">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Description</label>
+                                    <textarea name="description" class="form-control" rows="3" placeholder="Examination instructions or scope..."></textarea>
+                                </div>
 
-            <label>Examination Title:</label>
-            <input type="text" name="title" required>
-            <br><br>
+                                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                                    <i class="bi bi-plus-circle me-1"></i> Create Examination
+                                </button>
+                            </form>
+                        {% else %}
+                            <div class="alert alert-warning mb-0">
+                                <i class="bi bi-exclamation-triangle me-1"></i>
+                                Please <a href="{{ url_for('dashboards.manage_courses') }}" class="fw-semibold">create a course</a> first before adding an examination.
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
 
-            <label>Description:</label>
-            <textarea name="description"></textarea>
-            <br><br>
+            <!-- Available Examinations List -->
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 rounded-3">
+                    <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                        <h5 class="fw-bold mb-0">
+                            <i class="bi bi-card-list text-secondary me-1"></i> Available Examinations
+                        </h5>
+                        <span class="badge bg-secondary-subtle text-secondary">{{ examinations|length }} Exams</span>
+                    </div>
 
-            <label>Select Course:</label>
-
-            <select name="course_id" required>
-                {% for course in courses %}
-                    <option value="{{ course.id }}">
-                        {{ course.course_code }} - {{ course.course_name }}
-                    </option>
-                {% endfor %}
-            </select>
-
-            <br><br>
-
-            <button type="submit">Create Examination</button>
-
-        </form>
-
-    {% else %}
-
-        <p>Please create a course before creating an examination.</p>
-
-    {% endif %}
-
-    <hr>
-
-    <h2>Available Examinations</h2>
-
-    {% for examination in examinations %}
-
-    <div>
-        <h3>{{ examination.title }}</h3>
-
-        <p>{{ examination.description }}</p>
-
-        <p>
-            Course: {{ examination.course.course_code }}
-            - {{ examination.course.course_name }}
-        </p>
-
-        <p>Status: {{ examination.status }}</p>
-
-        <a href="{{ url_for('dashboards.edit_examination', examination_id=examination.id) }}">
-            Edit
-        </a>
-
-        <form method="POST"
-              action="{{ url_for('dashboards.delete_examination', examination_id=examination.id) }}"
-              style="display: inline;">
-
-            <button type="submit">Delete</button>
-
-        </form>
+                    {% if examinations %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-3">Title</th>
+                                        <th>Course</th>
+                                        <th>Status</th>
+                                        <th class="text-end pe-3">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for exam in examinations %}
+                                    <tr>
+                                        <td class="ps-3">
+                                            <div class="fw-bold text-dark">{{ exam.title }}</div>
+                                            <small class="text-muted text-truncate d-inline-block" style="max-width: 220px;">
+                                                {{ exam.description or 'No description' }}
+                                            </small>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-light text-dark border">
+                                                {{ exam.course.course_code }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {% if exam.status == 'published' %}
+                                                <span class="badge bg-success">Published</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ exam.status or 'Draft' }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end pe-3">
+                                            <a href="{{ url_for('dashboards.configure_timeline', exam_id=exam.id) }}" class="btn btn-sm btn-outline-info me-1" title="Timeline">
+                                                <i class="bi bi-clock"></i> Timeline
+                                            </a>
+                                            <a href="{{ url_for('dashboards.edit_examination', examination_id=exam.id) }}" class="btn btn-sm btn-outline-primary me-1">
+                                                <i class="bi bi-pencil-square"></i> Edit
+                                            </a>
+                                            <form method="POST" action="{{ url_for('dashboards.delete_examination', examination_id=exam.id) }}" style="display: inline;">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this examination?')">
+                                                    <i class="bi bi-trash"></i> Delete
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="card-body text-center py-5">
+                            <i class="bi bi-folder-x fs-1 text-muted mb-2 d-block"></i>
+                            <p class="text-muted mb-0">No examinations created yet.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
     </div>
 
-    <hr>
-
-    {% else %}
-
-    <p>No examinations available.</p>
-
-    {% endfor %}
-
-    <a href="{{ url_for('dashboards.admin_dashboard') }}">
-        Back to Dashboard
-    </a>
-
+    {% include 'footer.html' %}
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
