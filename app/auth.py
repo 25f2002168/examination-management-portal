@@ -35,7 +35,7 @@ def student_register():
         flash('Registration succcessful, Please log in')
         return redirect(url_for('auth.login'))
 
-    return render_template('register_student.html')
+    return render_template('auth/register_student.html')
 
 @auth_bp.route('/register/examiner', methods=['GET', 'POST'])
 def examiner_register():
@@ -64,7 +64,7 @@ def examiner_register():
         flash('Registration succcessful, Wait for admin approval')
         return redirect(url_for('auth.login'))
 
-    return render_template('register_examiner.html')
+    return render_template('auth/register_examiner.html')
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
@@ -98,7 +98,7 @@ def login():
 
         flash('Invalid email or password')
 
-    return render_template('login.html')
+    return render_template('auth/login.html')
 
 @auth_bp.route("/logout")
 def logout():

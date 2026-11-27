@@ -8,8 +8,6 @@ from app import db
 from app.models import User, Course, Examination, ExaminationSlot, Booking, ExaminationRubric, RubricMark, \
     AdminActionLog
 
-from app.models import User
-
 dashboard_bp = Blueprint('dashboards', __name__)
 
 def role_required(required_role):
@@ -53,7 +51,7 @@ def admin_dashboard():
 
     examinations = Examination.query.all()
 
-    return render_template('admin_dashboard.html',
+    return render_template('admin/admin_dashboard.html',
         total_courses=total_courses,
         total_examinations=total_examinations,
         total_examiners=total_examiners,
@@ -69,7 +67,7 @@ def examiner_dashboard():
 
     slots = ExaminationSlot.query.filter_by(examiner_id=examiner_id).order_by(ExaminationSlot.start_time).all()
 
-    return render_template('examiner_dashboard.html',
+    return render_template('examiner/examiner_dashboard.html',
                            slots=slots)
 
 @dashboard_bp.route('/student/dashboard')
@@ -102,7 +100,7 @@ def student_dashboard():
             mark.booking_id, []
         ).append(mark)
 
-    return render_template('student_dashboard.html',
+    return render_template('student/student_dashboard.html',
         bookings=bookings,
         upcoming_bookings=upcoming_bookings,
         completed_bookings=completed_bookings,
@@ -135,7 +133,7 @@ def manage_courses():
 
     courses= Course.query.all()
 
-    return render_template('manage_courses.html',
+    return render_template('admin/manage_courses.html',
                            courses=courses)
 
 @dashboard_bp.route('/admin/courses/edit/<int:course_id>', methods=['GET', 'POST'])
@@ -163,7 +161,7 @@ def edit_course(course_id):
         db.session.commit()
         return redirect(url_for('dashboards.manage_courses'))
 
-    return render_template('edit_course.html',
+    return render_template('admin/edit_course.html',
                            course=course)
 
 @dashboard_bp.route('/admin/courses/delete/<int:course_id>', methods=['POST'])
@@ -202,7 +200,7 @@ def manage_examinations():
     courses = Course.query.all()
     examinations=Examination.query.all()
 
-    return render_template('manage_examinations.html',
+    return render_template('admin/manage_examinations.html',
                            courses=courses,
                            examinations=examinations)
 
@@ -221,7 +219,7 @@ def edit_examination(examination_id):
 
     courses = Course.query.all()
 
-    return render_template('edit_examination.html',
+    return render_template('admin/edit_examination.html',
                            examination=examination,
                            courses=courses)
 
@@ -264,7 +262,7 @@ def manage_rubrics():
     rubrics = ExaminationRubric.query.all()
 
     return render_template(
-        'manage_rubrics.html',
+        'admin/manage_rubrics.html',
         examinations=examinations,
         rubrics=rubrics)
 
@@ -284,7 +282,7 @@ def edit_rubric(rubric_id):
         return redirect(url_for('dashboards.manage_rubrics'))
 
     examinations = Examination.query.all()
-    return render_template('edit_rubric.html',
+    return render_template('admin/edit_rubric.html',
                            rubric=rubric,
                            examinations=examinations)
 
@@ -306,7 +304,7 @@ def manage_examiners():
     examiners = User.query.filter_by(role='examiner').all()
 
     return render_template(
-        'manage_examiners.html',
+        'admin/manage_examiners.html',
         examiners=examiners
     )
 
@@ -413,7 +411,7 @@ def admin_search():
         ).all()
 
     return render_template(
-        'admin_search.html',
+        'admin/admin_search.html',
         search=search,
         students=students,
         examiners=examiners,
@@ -444,7 +442,7 @@ def configure_timeline(exam_id):
 
         return redirect(url_for('dashboards.admin_dashboard'))
 
-    return render_template('admin_timeline.html',
+    return render_template('admin/admin_timeline.html',
         examination=examination)
 
 @dashboard_bp.route('/admin/examinations/toggle/<int:exam_id>/<control>', methods=['POST'])
@@ -478,7 +476,7 @@ def admin_slots():
         is_approved=True,
         is_active=True).all()
 
-    return render_template('admin_slots.html',
+    return render_template('admin/admin_slots.html',
         slots=slots,
         examiners=examiners)
 
@@ -570,7 +568,7 @@ def admin_bookings():
         ExaminationSlot.start_time
     ).all()
 
-    return render_template('admin_bookings.html',
+    return render_template('admin/admin_bookings.html',
         bookings=bookings,
         slots=slots)
 
@@ -650,7 +648,7 @@ def admin_history():
         Examination.title
     ).all()
 
-    return render_template('admin_history.html',
+    return render_template('admin/admin_history.html',
         bookings=bookings,
         examinations=examinations,
         selected_status=status,
@@ -717,7 +715,7 @@ def create_slot():
 
         return redirect(url_for('dashboards.examiner_dashboard'))
 
-    return render_template('create_slot.html',
+    return render_template('examiner/create_slot.html',
         examinations=examinations)
 
 @dashboard_bp.route('/examiner/slot/<int:slot_id>')
@@ -736,7 +734,7 @@ def view_slot_students(slot_id):
         status='booked'
     ).all()
 
-    return render_template('slot_students.html',
+    return render_template('examiner/slot_students.html',
         slot=slot,
         bookings=bookings)
 
@@ -759,7 +757,7 @@ def student_examinations():
 
     examinations = query.order_by(Examination.id.desc()).all()
 
-    return render_template('student_examinations.html',
+    return render_template('student/student_examinations.html',
         examinations=examinations,
         search=search)
 
@@ -778,7 +776,7 @@ def student_exam_slots(exam_id):
         ExaminationSlot.start_time
     ).all()
 
-    return render_template('student_exam_slots.html',
+    return render_template('student/student_exam_slots.html',
         examination=examination,
         slots=slots)
 
@@ -967,7 +965,7 @@ def evaluate_student(booking_id):
         ).all()
     }
 
-    return render_template('examiner_evaluate.html',
+    return render_template('examiner/examiner_evaluate.html',
         booking=booking,
         rubrics=rubrics,
         existing_marks=existing_marks)
@@ -980,5 +978,5 @@ def admin_audit_log():
         AdminActionLog.timestamp.desc()
     ).all()
 
-    return render_template('admin_audit_log.html',
+    return render_template('admin/admin_audit_log.html',
         logs=logs)
