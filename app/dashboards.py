@@ -438,6 +438,9 @@ def configure_timeline(exam_id):
         if examination.student_booking_start  >= examination.student_booking_end:
             return "Booking start must be before end"
 
+        examination.is_slot_creation_open = True
+        examination.is_booking_open = True
+
         db.session.commit()
 
         return redirect(url_for('dashboards.admin_dashboard'))
