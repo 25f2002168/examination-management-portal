@@ -45,9 +45,10 @@ examination-management-portal/
 │   │   ├── auth/           # Login and student/examiner registration views
 │   │   ├── examiner/       # Examiner dashboard, slot creation, student list, evaluation views
 │   │   ├── partials/       # Shared navbar, flash messages, and footer
-│   │   └── student/        # Student dashboard, examinations, and slot booking views
+│   │   ├── student/        # Student dashboard, examinations, and slot booking views
+│   │   └── index.html      # Landing page with login and registration links
 │   ├── __init__.py         # Application factory & SQLAlchemy initialization
-│   ├── auth.py             # Authentication routes (/login, /logout, /register/*)
+│   ├── auth.py             # Landing & authentication routes (/, /login, /logout, /register/*)
 │   ├── dashboards.py       # Role-protected routes & dashboards (/admin/*, /examiner/*, /student/*)
 │   └── models.py           # SQLAlchemy database models
 ├── instance/

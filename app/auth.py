@@ -8,6 +8,11 @@ from app import db
 auth_bp = Blueprint('auth', __name__)
 
 
+@auth_bp.route('/')
+def index():
+    return render_template('index.html')
+
+
 @auth_bp.route('/register/student', methods=['GET', 'POST'])
 def student_register():
     if request.method=='POST':
