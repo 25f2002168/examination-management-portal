@@ -3,7 +3,6 @@
         <div class="container mb-4">
             {% for category, message in messages %}
                 <div class="alert alert-{{ 'danger' if category in ['error', 'danger'] else (category if category in ['success', 'warning', 'info', 'primary', 'secondary'] else 'info') }} alert-dismissible fade show shadow-sm d-flex align-items-center" role="alert">
-                    <i class="bi {{ 'bi-check-circle-fill text-success' if category == 'success' else ('bi-exclamation-triangle-fill text-danger' if category in ['error', 'danger'] else ('bi-exclamation-circle-fill text-warning' if category == 'warning' else 'bi-info-circle-fill text-info')) }} fs-5 me-2"></i>
                     <div>{{ message }}</div>
                     <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
