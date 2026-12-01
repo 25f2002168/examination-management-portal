@@ -74,21 +74,6 @@ class ExaminationRubric(db.Model):
 
     examination = db.relationship('Examination', back_populates='rubrics')
 
-class ExaminerProfile(db.Model):
-
-
-    __tablename__ = 'examiner_profiles'
-
-    id = db.Column(db.Integer, primary_key=True)
-
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), unique=True, nullable=False)
-
-    qualification = db.Column(db.String)
-    specialization = db.Column(db.String)
-    experience = db.Column(db.Integer)
-    designation = db.Column(db.String)
-
-    user = db.relationship('User', back_populates='examiner_profile')
 
 class ExaminationSlot(db.Model):
 
