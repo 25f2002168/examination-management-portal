@@ -17,8 +17,6 @@ class User(db.Model):
 
     is_approved = db.Column(db.Boolean, default=False)
 
-    examiner_profile = db.relationship("ExaminerProfile", back_populates="user", uselist=False)
-
 class Course(db.Model):
 
 

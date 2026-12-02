@@ -29,7 +29,7 @@ A role-based web application built with Flask and SQLAlchemy for managing academ
 ## Tech Stack & Architecture
 
 - **Backend**: Python, Flask (Application Factory in `app/__init__.py` & Blueprints `auth_bp`, `dashboard_bp`)
-- **Database**: SQLite (`instance/examination.db`) with Flask-SQLAlchemy ORM (`User`, `Course`, `Examination`, `ExaminationRubric`, `ExaminerProfile`, `ExaminationSlot`, `Booking`, `RubricMark`, `AdminActionLog`)
+- **Database**: SQLite (`instance/examination.db`) with Flask-SQLAlchemy ORM (`User`, `Course`, `Examination`, `ExaminationRubric`, `ExaminationSlot`, `Booking`, `RubricMark`, `AdminActionLog`)
 - **Authentication & RBAC**: Session-based authentication, Werkzeug password hashing, and `@role_required` decorator
 - **Frontend**: Jinja2 HTML templates with Bootstrap 5.3
 

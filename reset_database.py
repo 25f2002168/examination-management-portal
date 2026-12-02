@@ -8,7 +8,6 @@ from app.models import (
     Course,
     Examination,
     ExaminationRubric,
-    ExaminerProfile,
     ExaminationSlot,
     Booking,
 )
