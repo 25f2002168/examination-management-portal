@@ -229,7 +229,7 @@ def delete_examination(examination_id):
     examination = Examination.query.get_or_404(examination_id)
 
     if examination.rubrics or examination.slots:
-        return 'Cant delete this beacuse rubrics exist'
+        return 'Cant delete this beacuse rubrics or slots exist'
 
     db.session.delete(examination)
     db.session.commit()
@@ -420,6 +420,14 @@ def admin_search():
         bookings=bookings
     )
 
+
+def update_status(examination):
+    now = datetime.now()
+
+    examination.is_slot_creation_open = examination.examiner_registration_start <= now < examination.examiner_registration_end
+
+    examination.is_booking_open = examination.student_booking_start <= now < examination.student_booking_end
+    db.session.commit()
 @dashboard_bp.route('/admin/examinations/timeline/<int:exam_id>', methods=['GET', 'POST'])
 @role_required('admin')
 def configure_timeline(exam_id):
@@ -438,8 +446,7 @@ def configure_timeline(exam_id):
         if examination.student_booking_start  >= examination.student_booking_end:
             return "Booking start must be before end"
 
-        examination.is_slot_creation_open = True
-        examination.is_booking_open = True
+        update_status(examination)
 
         db.session.commit()
 
@@ -449,6 +456,7 @@ def configure_timeline(exam_id):
         examination=examination)
 
 @dashboard_bp.route('/admin/examinations/toggle/<int:exam_id>/<control>', methods=['POST'])
+# not used
 @role_required('admin')
 def toggle_exam_control(exam_id, control):
 
@@ -531,7 +539,7 @@ def admin_bookings():
         ).first()
 
         if duplicate:
-            return "Student already has another booking for this examination."
+            return "Student already has another booking for this examination"
 
         conflict = Booking.query.join(
             ExaminationSlot
@@ -921,12 +929,12 @@ def evaluate_student(booking_id):
             try:
                 marks = float(request.form.get(field_name, ''))
             except (ValueError, TypeError):
-                return f"Invalid marks entered for {rubric.criterion}."
+                return f"Invalid marks entered for {rubric.criterion}"
 
             if marks < 0 or marks > rubric.max_marks:
                 return (
                     f"Marks for {rubric.criterion} "
-                    f"must be between 0 and {rubric.max_marks}."
+                    f"must be between 0 and {rubric.max_marks}"
                 )
 
             total_marks += marks
